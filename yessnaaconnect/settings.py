@@ -72,11 +72,12 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'yessnaaconnect.urls'
 
 # Cache partagé entre les processus gunicorn (limites de tentatives de connexion
-# et de demandes « mot de passe oublié »). Dossier ignoré par Git.
+# et de demandes « mot de passe oublié »), stocké dans la base de données.
+# La table est créée par la migration administration/0007_table_cache.
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
-        'LOCATION': os.environ.get('DJANGO_CACHE_DIR', str(BASE_DIR / '.cache')),
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
     }
 }
 if 'test' in sys.argv:
