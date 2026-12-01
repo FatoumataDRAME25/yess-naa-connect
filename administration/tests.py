@@ -87,3 +87,58 @@ class BoutonsWhatsappTests(TestCase):
         # Livraison confirmée : plus de bouton
         Livraison.objects.filter(commande=commande).update(confirme_le='2026-12-01T10:00:00Z')
         self.assertNotIn('https://wa.me/221765554433', self.client.get(url).content.decode())
+
+
+class SuppressionLivreurTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_admin_role('700000000', 'motdepasse', prenom='Ada', nom='Min',
+                                                    telephone='700000000')
+        self.client.force_login(self.admin)
+        self.livreur = User.objects.create_livreur('771112233', 'secret123', prenom='Awa', nom='Fall',
+                                                   telephone='771112233')
+
+    def _post(self, nom_url, pk):
+        return self.client.post(reverse(f'admin_transformatrice:{nom_url}', args=[pk]), follow=True)
+
+    def test_supprimer_puis_restaurer(self):
+        self._post('admin_livreur_supprimer', self.livreur.pk)
+        self.livreur.refresh_from_db()
+        self.assertFalse(self.livreur.is_active)
+        html = self.client.get(reverse('admin_transformatrice:admin_livreurs')).content.decode()
+        self.assertIn('Livreurs supprimés (1)', html)
+
+        # Il ne peut plus se connecter, avec un message clair
+        from django.test import Client as Navigateur
+        nav = Navigateur()
+        reponse = nav.post(reverse('livreur:connexion'), {'telephone': '77 111 22 33', 'password': 'secret123'})
+        self.assertContains(reponse, 'a été désactivé')
+        # ... et ne peut plus être assigné
+        commande = self._commande()
+        self.client.post(reverse('admin_transformatrice:admin_commande_detail', args=[commande.pk]),
+                         {'livreur_id': self.livreur.pk})
+        self.assertFalse(Livraison.objects.filter(commande=commande).exists())
+
+        self._post('admin_livreur_restaurer', self.livreur.pk)
+        self.livreur.refresh_from_db()
+        self.assertTrue(self.livreur.is_active)
+        reponse = nav.post(reverse('livreur:connexion'), {'telephone': '771112233', 'password': 'secret123'})
+        self.assertEqual(reponse.status_code, 302)
+
+    def test_refus_si_livraison_en_cours(self):
+        Livraison.objects.create(commande=self._commande(), livreur=self.livreur)
+        reponse = self._post('admin_livreur_supprimer', self.livreur.pk)
+        self.assertContains(reponse, 'livraison(s) en cours')
+        self.livreur.refresh_from_db()
+        self.assertTrue(self.livreur.is_active)
+
+    def test_numero_d_un_livreur_supprime(self):
+        self._post('admin_livreur_supprimer', self.livreur.pk)
+        reponse = self.client.post(reverse('admin_transformatrice:admin_livreurs'), {
+            'prenom': 'X', 'nom': 'Y', 'telephone': '771112233', 'mot_de_passe': 'secret123'})
+        self.assertContains(reponse, 'restaurez-le')
+
+    def _commande(self):
+        from client.models import Client
+        client = Client.objects.create(prenom='A', nom='B', telephone='780000000', adresse='Mbour')
+        return CommandeClient.objects.create(client=client, mode_paiement='livraison',
+                                             adresse_livraison='Mbour')

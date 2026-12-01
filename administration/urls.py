@@ -42,6 +42,8 @@ urlpatterns = [
 
     # Gestion des livreurs
     path('livreurs/', views.admin_livreurs, name='admin_livreurs'),
+    path('livreurs/<int:pk>/supprimer/', views.admin_livreur_supprimer, name='admin_livreur_supprimer'),
+    path('livreurs/<int:pk>/restaurer/', views.admin_livreur_restaurer, name='admin_livreur_restaurer'),
 
     # QR code téléchargement (admin connecté)
     path('catalogue/<str:lot_code>/qr/', views.admin_qr_download, name='admin_qr_download'),

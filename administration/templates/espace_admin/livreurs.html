@@ -112,8 +112,18 @@
               </td>
               <td class="px-6 py-4 text-center text-gray-700 font-semibold">{{ item.total_livraisons }}</td>
               <td class="px-6 py-4 text-right">
-                <div class="flex justify-end">
+                <div class="flex justify-end gap-2">
                   {% url 'admin_transformatrice:admin_livreurs' as retour_livreurs %}{% include "espace_admin/_bouton_reinit_mdp.html" with cible=item.user retour=retour_livreurs %}
+                  <form method="post" action="{% url 'admin_transformatrice:admin_livreur_supprimer' item.user.pk %}"
+                        data-confirm="Supprimer le livreur {{ item.user.prenom }} {{ item.user.nom }} ? Il ne pourra plus se connecter. Vous pourrez le restaurer depuis « Livreurs supprimés ».">
+                    {% csrf_token %}
+                    <button type="submit" class="inline-flex items-center justify-center rounded-lg"
+                            style="width:36px;height:36px;color:#B91C1C;background:#FEF2F2;border:1px solid #FECACA;"
+                            title="Supprimer le livreur"
+                            aria-label="Supprimer le livreur {{ item.user.prenom }} {{ item.user.nom }}">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </form>
                 </div>
               </td>
             </tr>
@@ -127,6 +137,33 @@
         </div>
         {% endif %}
       </div>
+
+      {% if livreurs_supprimes %}
+      <!-- ===================== Livreurs supprimés (restaurables) ===================== -->
+      <div class="bg-white rounded-2xl shadow-sm shadow-black/5 overflow-hidden mt-6">
+        <div class="px-6 py-4 border-b border-gray-100">
+          <h2 class="text-sm font-bold text-yn-green-dark">Livreurs supprimés ({{ livreurs_supprimes|length }})</h2>
+          <p class="text-xs text-yn-gray mt-1">Ils ne peuvent plus se connecter. L'historique de leurs livraisons est conservé.</p>
+        </div>
+        <ul>
+          {% for livreur in livreurs_supprimes %}
+          <li class="flex items-center justify-between gap-3 px-6 py-3 border-b border-gray-50 last:border-0">
+            <div class="min-w-0">
+              <p class="font-semibold text-gray-500 truncate">{{ livreur.prenom }} {{ livreur.nom }}</p>
+              <p class="text-xs text-gray-400">{{ livreur.telephone }}</p>
+            </div>
+            <form method="post" action="{% url 'admin_transformatrice:admin_livreur_restaurer' livreur.pk %}" class="shrink-0">
+              {% csrf_token %}
+              <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold"
+                      style="color:#0B5D0B;background:#E8F3E3;border:1px solid #B7D9AE;">
+                Restaurer
+              </button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
     </div>
 
   </div>

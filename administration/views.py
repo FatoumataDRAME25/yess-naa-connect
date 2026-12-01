@@ -575,7 +575,7 @@ def admin_commande_detail(request, pk):
             if not livreur_id:
                 messages.error(request, "Veuillez choisir un livreur.")
             else:
-                livreur_user = get_object_or_404(User, pk=livreur_id, role=User.Role.LIVREUR)
+                livreur_user = get_object_or_404(User, pk=livreur_id, role=User.Role.LIVREUR, is_active=True)
                 if livraison:
                     livraison.livreur = livreur_user
                     livraison.save(update_fields=['livreur'])
@@ -616,7 +616,7 @@ def admin_commande_detail(request, pk):
     statut = commande.statut
     statut_labels = dict(CommandeClient.Statut.choices)
 
-    livreurs_disponibles = User.objects.filter(role=User.Role.LIVREUR).order_by('prenom', 'nom')
+    livreurs_disponibles = User.objects.filter(role=User.Role.LIVREUR, is_active=True).order_by('prenom', 'nom')
 
     etapes = [
         {'label': 'Marquer en préparation', 'value': 'preparation',  'active': statut == 'attente'},
@@ -718,7 +718,8 @@ def admin_livreurs(request):
         else:
             messages.error(request, "Veuillez corriger les erreurs du formulaire.")
 
-    livreurs = User.objects.filter(role=User.Role.LIVREUR).order_by('-date_joined')
+    livreurs = User.objects.filter(role=User.Role.LIVREUR, is_active=True).order_by('-date_joined')
+    livreurs_supprimes = User.objects.filter(role=User.Role.LIVREUR, is_active=False).order_by('prenom', 'nom')
 
     # Nombre de livraisons en cours / terminées par livreur (pour affichage)
     livreurs_stats = []
@@ -734,9 +735,49 @@ def admin_livreurs(request):
         'active_nav': 'livreurs',
         'form': form,
         'livreurs_stats': livreurs_stats,
+        'livreurs_supprimes': livreurs_supprimes,
         'mdp_provisoire': request.session.pop('mdp_provisoire', None),
     }
     return render(request, 'espace_admin/livreurs.html', context)
+
+
+@admin_required
+def admin_livreur_supprimer(request, pk):
+    """
+    « Supprimer » un livreur = désactiver son compte : il ne peut plus se
+    connecter ni recevoir de livraison, mais l'historique de ses livraisons est
+    conservé. Il reste restaurable depuis « Livreurs supprimés ».
+    """
+    if request.method == 'POST':
+        livreur = get_object_or_404(User, pk=pk, role=User.Role.LIVREUR, is_active=True)
+        nom = f"{livreur.prenom} {livreur.nom}".strip() or livreur.username
+        en_cours = Livraison.objects.filter(livreur=livreur, confirme_le__isnull=True).count()
+        if en_cours:
+            messages.error(
+                request,
+                f"Impossible de supprimer {nom} : {en_cours} livraison(s) en cours. "
+                "Réassignez-les à un autre livreur depuis le détail de la commande, puis réessayez."
+            )
+        else:
+            livreur.is_active = False
+            livreur.save(update_fields=['is_active'])
+            messages.success(
+                request,
+                f"Livreur {nom} supprimé : il ne peut plus se connecter. "
+                "Vous pouvez le restaurer depuis « Livreurs supprimés »."
+            )
+    return redirect('admin_transformatrice:admin_livreurs')
+
+
+@admin_required
+def admin_livreur_restaurer(request, pk):
+    if request.method == 'POST':
+        livreur = get_object_or_404(User, pk=pk, role=User.Role.LIVREUR, is_active=False)
+        livreur.is_active = True
+        livreur.save(update_fields=['is_active'])
+        nom = f"{livreur.prenom} {livreur.nom}".strip() or livreur.username
+        messages.success(request, f"Livreur {nom} restauré : il peut de nouveau se connecter avec ses identifiants.")
+    return redirect('admin_transformatrice:admin_livreurs')
 
 
 # ============================================================

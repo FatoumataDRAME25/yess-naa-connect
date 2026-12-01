@@ -79,6 +79,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'yessnaaconnect.context_processors.static_version',
+                'client.context_processors.panier',
             ],
         },
     },

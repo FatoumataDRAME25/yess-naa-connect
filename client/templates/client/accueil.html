@@ -481,20 +481,7 @@ Accueil | Riz origine Sénégal
   }
 
   // Met à jour le badge panier dans le header
-  function mettreAJourBadge(nb) {
-    const badge = document.getElementById('badge-panier');
-    if (!badge) return;
-    badge.textContent = nb;
-    if (nb > 0) {
-      badge.classList.remove('hidden');
-      badge.classList.add('flex');
-      badge.classList.add('scale-125');
-      setTimeout(() => badge.classList.remove('scale-125'), 200);
-    } else {
-      badge.classList.add('hidden');
-      badge.classList.remove('flex');
-    }
-  }
+  function mettreAJourBadge(nb) { mettreAJourBadgePanier(nb); }
 
   // Remet un bouton dans son état initial
   function reinitialiserBouton(btn) {
@@ -515,7 +502,7 @@ Accueil | Riz origine Sénégal
     boutons.forEach(function (btn) {
       btn.addEventListener('click', function () {
         const url = btn.dataset.url;
-        const csrftoken = getCookie('csrftoken');
+        const csrftoken = jetonCsrf();
 
         if (!csrftoken) {
           console.error('Token CSRF introuvable — vérifiez que le cookie csrftoken existe.');

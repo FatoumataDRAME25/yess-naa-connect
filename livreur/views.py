@@ -38,7 +38,10 @@ def connexion_livreur(request):
             if user is not None:
                 login(request, user)
                 return redirect('livreur:dashboard')
-            form.add_error(None, "Numéro de téléphone ou mot de passe incorrect.")
+            if not candidat.is_active and candidat.check_password(password):
+                form.add_error(None, "Votre compte livreur a été désactivé. Contactez l'administration.")
+            else:
+                form.add_error(None, "Numéro de téléphone ou mot de passe incorrect.")
 
     return render(request, 'livreur/connexion.html', {'form': form})
 

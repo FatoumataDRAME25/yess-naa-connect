@@ -290,20 +290,7 @@ Riz origine Sénégal
     return v;
   }
 
-  function mettreAJourBadge(nb) {
-    const badge = document.getElementById('badge-panier');
-    if (!badge) return;
-    badge.textContent = nb;
-    if (nb > 0) {
-      badge.classList.remove('hidden');
-      badge.classList.add('flex');
-      badge.classList.add('scale-125');
-      setTimeout(() => badge.classList.remove('scale-125'), 200);
-    } else {
-      badge.classList.add('hidden');
-      badge.classList.remove('flex');
-    }
-  }
+  function mettreAJourBadge(nb) { mettreAJourBadgePanier(nb); }
 
   const btnAjouter = document.getElementById('btn-ajouter-detail');
   let qteTotalePanier = parseInt(btnAjouter.dataset.qtePanier || '0', 10);
@@ -315,16 +302,30 @@ Riz origine Sénégal
     const poids       = poidsActif ? poidsActif.dataset.poids : '';
 
     btnAjouter.disabled = true;
+    btnAjouter.textContent = 'Ajout en cours...';
+    alerteQte.classList.add('hidden');
+
+    function remettreBouton(delai) {
+      setTimeout(function () {
+        btnAjouter.disabled = false;
+        btnAjouter.textContent = 'Ajouter au panier';
+        btnAjouter.classList.remove('bg-lime-700', 'bg-red-600');
+        btnAjouter.classList.add('bg-lime-900');
+      }, delai);
+    }
 
     fetch(url, {
       method: 'POST',
       headers: {
-        'X-CSRFToken': getCookie('csrftoken'),
+        'X-CSRFToken': jetonCsrf(),
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: `quantite=${qteAAjouter}&poids=${poids}`
     })
-    .then(r => r.json())
+    .then(r => {
+      if (!r.ok) throw new Error('Erreur serveur (statut ' + r.status + ')');
+      return r.json();
+    })
     .then(data => {
       if (data.success) {
         // Mettre à jour le badge du header
@@ -337,17 +338,22 @@ Riz origine Sénégal
           alerteQte.classList.remove('hidden');
         }
 
-        // Réactiver le bouton
-        btnAjouter.disabled = false;
+        // Confirmation visible (important sur téléphone), puis bouton réactivé
+        btnAjouter.textContent = 'Ajouté au panier ✓';
+        btnAjouter.classList.remove('bg-lime-900');
+        btnAjouter.classList.add('bg-lime-700');
+        remettreBouton(1500);
       } else {
         // Refus (ex. rupture de stock) : on l'explique et on réactive le bouton
         alerteQte.textContent = data.error || "Impossible d'ajouter ce produit.";
         alerteQte.classList.remove('hidden');
-        btnAjouter.disabled = false;
+        remettreBouton(0);
       }
     })
     .catch(() => {
-      btnAjouter.disabled = false;
+      alerteQte.textContent = "Connexion impossible, vérifiez votre réseau et réessayez.";
+      alerteQte.classList.remove('hidden');
+      remettreBouton(0);
     });
   });
 </script>

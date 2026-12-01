@@ -21,6 +21,32 @@
     <!-- Tailwind CSS -->
     {% tailwind_css v=static_version %}
 
+    <!-- Jeton de sécurité pour les ajouts au panier (présent dès la 1re visite,
+         y compris sur un téléphone qui n'a encore aucun cookie) -->
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <script>
+      function jetonCsrf() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta && meta.content) return meta.content;
+        var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+      }
+      // Met à jour TOUS les badges du panier (en-tête ordinateur + mobile)
+      function mettreAJourBadgePanier(nb) {
+        document.querySelectorAll('[data-badge-panier]').forEach(function (badge) {
+          badge.textContent = nb;
+          if (nb > 0) {
+            badge.classList.remove('hidden');
+            badge.classList.add('flex', 'scale-125');
+            setTimeout(function () { badge.classList.remove('scale-125'); }, 200);
+          } else {
+            badge.classList.add('hidden');
+            badge.classList.remove('flex');
+          }
+        });
+      }
+    </script>
+
     {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-white font-sans antialiased">
@@ -183,13 +209,7 @@
             <path stroke-linecap="round" stroke-linejoin="round"
                   d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.4 7h12.8M7 13L5.4 5M17 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-8 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
           </svg>
-          {% if nb_panier > 0 %}
-          <span id="badge-panier" class="absolute -top-2 -right-2 w-5 h-5 bg-lime-900 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-            {{ nb_panier }}
-          </span>
-          {% else %}
-          <span id="badge-panier" class="absolute -top-2 -right-2 w-5 h-5 bg-lime-900 text-white text-[10px] font-bold rounded-full items-center justify-center hidden">0</span>
-          {% endif %}
+          <span id="badge-panier" data-badge-panier class="absolute -top-2 -right-2 w-5 h-5 bg-lime-900 text-white text-[10px] font-bold rounded-full items-center justify-center transition-transform {% if nb_panier > 0 %}flex{% else %}hidden{% endif %}">{{ nb_panier|default:0 }}</span>
         </a>
 
         <!-- Bouton Commander -->
@@ -207,11 +227,7 @@
             <path stroke-linecap="round" stroke-linejoin="round"
                   d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13l-1.4 7h12.8M7 13L5.4 5M17 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-8 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
           </svg>
-          {% if nb_panier > 0 %}
-          <span class="absolute -top-2 -right-2 w-5 h-5 bg-lime-900 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-            {{ nb_panier }}
-          </span>
-          {% endif %}
+          <span data-badge-panier class="absolute -top-2 -right-2 w-5 h-5 bg-lime-900 text-white text-[10px] font-bold rounded-full items-center justify-center transition-transform {% if nb_panier > 0 %}flex{% else %}hidden{% endif %}">{{ nb_panier|default:0 }}</span>
         </a>
         <button onclick="openMobileMenu()" aria-label="Menu" class="text-gray-700">
           <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

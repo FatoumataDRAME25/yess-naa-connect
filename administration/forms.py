@@ -46,7 +46,12 @@ class LivreurCreationForm(forms.Form):
         # Même format que les producteurs (9 chiffres) : le livreur pourra se
         # connecter en tapant son numéro avec ou sans espaces.
         telephone = valider_numero_senegalais(self.cleaned_data.get('telephone', ''))
-        if User.objects.filter(telephone=telephone).exists() or User.objects.filter(username=telephone).exists():
+        existant = User.objects.filter(telephone=telephone).first() or User.objects.filter(username=telephone).first()
+        if existant and existant.role == User.Role.LIVREUR and not existant.is_active:
+            raise forms.ValidationError(
+                "Ce numéro appartient à un livreur supprimé : restaurez-le depuis « Livreurs supprimés »."
+            )
+        if existant:
             raise forms.ValidationError("Ce numéro de téléphone est déjà utilisé par un compte existant.")
         return telephone
 
