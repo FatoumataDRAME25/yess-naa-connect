@@ -302,7 +302,10 @@
     <!-- Graphique ventes 7 jours -->
     <div class="bg-white rounded-2xl shadow-sm p-4 mb-4">
       <h3 class="font-heading font-bold text-sm text-yn-green-dark mb-3">Ventes — 7 derniers jours</h3>
-      <canvas id="salesChartMobile" height="160"></canvas>
+      <!-- Hauteur fixe : sans elle, le graphique s'étire verticalement sur mobile -->
+      <div class="relative w-full" style="height:180px;">
+        <canvas id="salesChartMobile"></canvas>
+      </div>
     </div>
 
     <!-- Graphique paiements donut -->
@@ -490,7 +493,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    y: { ticks: { callback: (v) => (v/1000) + 'k' }, grid: { color: '#F3F4F6' } },
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: 10000,
+                        ticks: {
+                            maxTicksLimit: 5,
+                            precision: 0,
+                            callback: (v) => v >= 1000 ? (v / 1000).toLocaleString('fr-FR') + 'k' : v,
+                        },
+                        grid: { color: '#F3F4F6' },
+                    },
                     x: { grid: { display: false } }
                 }
             }
