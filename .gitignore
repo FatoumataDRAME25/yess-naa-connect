@@ -24,3 +24,9 @@ static/css/tailwind.css
 # Environnement
 .env
 *.env
+
+# Cache Django (fichiers temporaires)
+.cache/
+
+# Copies de base de données
+*.sqlite3.backup

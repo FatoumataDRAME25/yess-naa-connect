@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -60,6 +61,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Bloque 15 min après trop d'échecs de connexion (voir yessnaaconnect/securite.py)
+    'yessnaaconnect.securite.LimiteTentativesConnexion',
     'django.contrib.messages.middleware.MessageMiddleware',
     # Oblige à choisir un nouveau mot de passe après un mot de passe provisoire
     'administration.middleware.ChangementMotDePasseObligatoire',
@@ -67,6 +70,18 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'yessnaaconnect.urls'
+
+# Cache partagé entre les processus gunicorn (limites de tentatives de connexion
+# et de demandes « mot de passe oublié »). Dossier ignoré par Git.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.environ.get('DJANGO_CACHE_DIR', str(BASE_DIR / '.cache')),
+    }
+}
+if 'test' in sys.argv:
+    # Les tests repartent toujours de compteurs vides
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 TEMPLATES = [
     {

@@ -60,8 +60,9 @@ def _contexte_support():
 
 
 def _ip(request):
-    transmise = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    return (transmise.split(',')[0].strip() if transmise else request.META.get('REMOTE_ADDR', '')) or 'inconnue'
+    # Adresse réelle transmise par nginx (X-Real-IP), non falsifiable par le visiteur
+    from yessnaaconnect.securite import ip_client
+    return ip_client(request)
 
 
 def _comptes_correspondants(identifiant):

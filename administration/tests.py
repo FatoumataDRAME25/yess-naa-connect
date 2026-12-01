@@ -142,3 +142,44 @@ class SuppressionLivreurTests(TestCase):
         client = Client.objects.create(prenom='A', nom='B', telephone='780000000', adresse='Mbour')
         return CommandeClient.objects.create(client=client, mode_paiement='livraison',
                                              adresse_livraison='Mbour')
+
+
+class LimiteTentativesTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.livreur = User.objects.create_livreur('771112233', 'bonmotdepasse', prenom='Awa', nom='Fall',
+                                                   telephone='771112233')
+        self.url = reverse('livreur:connexion')
+
+    def _essai(self, mdp, ip='41.82.1.1', tel='771112233'):
+        return self.client.post(self.url, {'telephone': tel, 'password': mdp}, HTTP_X_REAL_IP=ip)
+
+    def test_blocage_apres_5_echecs(self):
+        for _ in range(5):
+            self.assertEqual(self._essai('mauvais').status_code, 200)
+        # Même le bon mot de passe est refusé pendant le blocage
+        self.assertEqual(self._essai('bonmotdepasse').status_code, 429)
+        # Un autre utilisateur derrière la même IP (opérateur mobile) n'est pas bloqué
+        User.objects.create_livreur('772223344', 'autre123', prenom='B', nom='C', telephone='772223344')
+        self.assertEqual(self._essai('autre123', tel='772223344').status_code, 302)
+
+    def test_succes_remet_le_compteur_a_zero(self):
+        for _ in range(4):
+            self._essai('mauvais')
+        self.assertEqual(self._essai('bonmotdepasse').status_code, 302)
+        self.client.logout()
+        for _ in range(4):
+            self.assertEqual(self._essai('mauvais').status_code, 200)
+
+    def test_limite_par_ip(self):
+        for i in range(30):
+            self._essai('mauvais', tel=f'77000{i:04d}')
+        self.assertEqual(self._essai('bonmotdepasse').status_code, 429)
+        self.assertEqual(self._essai('bonmotdepasse', ip='41.82.9.9').status_code, 302)
+
+    def test_admin_django_protege(self):
+        for _ in range(5):
+            self.client.post('/admin/login/', {'username': 'x', 'password': 'y'}, HTTP_X_REAL_IP='1.2.3.4')
+        reponse = self.client.post('/admin/login/', {'username': 'x', 'password': 'y'}, HTTP_X_REAL_IP='1.2.3.4')
+        self.assertEqual(reponse.status_code, 429)
