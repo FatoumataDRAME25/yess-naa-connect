@@ -131,6 +131,11 @@
             <span class="bg-yn-gold/20 text-yn-green-dark text-xs font-bold px-3 py-1.5 rounded-full">En attente de livraison</span>
             {% endif %}
         </div>
+        {% if whatsapp_livreur %}
+        <div class="mb-4">
+            {% include "espace_admin/_bouton_whatsapp.html" with lien=whatsapp_livreur texte="Prévenir le livreur sur WhatsApp" %}
+        </div>
+        {% endif %}
         {% else %}
         <p class="text-sm text-yn-gray mb-4">Aucun livreur assigné pour l'instant.</p>
         {% endif %}
@@ -352,6 +357,11 @@
         <span class="bg-yn-gold/20 text-yn-green-dark text-[10px] font-bold px-2.5 py-1 rounded-full">En attente</span>
         {% endif %}
       </div>
+      {% if whatsapp_livreur %}
+      <div class="mb-3 flex">
+        {% include "espace_admin/_bouton_whatsapp.html" with lien=whatsapp_livreur texte="Prévenir le livreur sur WhatsApp" %}
+      </div>
+      {% endif %}
       {% else %}
       <p class="text-sm text-gray-500 mb-3">Aucun livreur assigné.</p>
       {% endif %}

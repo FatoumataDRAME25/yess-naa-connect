@@ -15,6 +15,7 @@ from django.contrib import messages
 from django.db import transaction
 from weasyprint import HTML as WeasyHTML
 from administration.models import Produit, RegleRemise
+from administration.whatsapp import lien_whatsapp_support, message_nouvelle_commande
 from .models import Client, CommandeClient, LigneCommande
 from .stock import StockInsuffisant, reserver_stock
 from django.core.paginator import Paginator
@@ -498,6 +499,7 @@ def finaliser_commande(request):
 
         context = {
             'commande': commande,
+            'whatsapp_commande': lien_whatsapp_support(message_nouvelle_commande(request, commande)),
             'articles': articles,
             'sous_total': sous_total,
             'montant_remise': montant_remise,

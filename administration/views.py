@@ -20,6 +20,7 @@ from administration.models import Produit, CommandePaddy, User, RegleRemise
 from administration.forms import LivreurCreationForm
 from administration.telephone import trouver_par_telephone
 from administration.compte import generer_mot_de_passe_provisoire
+from administration.whatsapp import lien_whatsapp, message_identifiants_livreur, message_livraison_assignee
 from client.models import CommandeClient
 from client.stock import StockInsuffisant, changer_statut, liberer_stock, reserver_stock
 from livreur.models import Livraison
@@ -588,7 +589,8 @@ def admin_commande_detail(request, pk):
 
                 messages.success(
                     request,
-                    f"{livreur_user.prenom} {livreur_user.nom} a été assigné(e) à la commande #{commande.numero}."
+                    f"{livreur_user.prenom} {livreur_user.nom} a été assigné(e) à la commande #{commande.numero}. "
+                    "Prévenez-le/la avec le bouton WhatsApp."
                 )
             return redirect('admin_transformatrice:admin_commande_detail', pk=pk)
 
@@ -658,6 +660,11 @@ def admin_commande_detail(request, pk):
         'stepper_steps': stepper_steps,
         'livraison': livraison,
         'livreurs_disponibles': livreurs_disponibles,
+        'whatsapp_livreur': (
+            lien_whatsapp(livraison.livreur.telephone,
+                          message_livraison_assignee(request, commande, livraison.livreur))
+            if livraison and not livraison.confirme_le else ''
+        ),
     }
     return render(request, 'espace_admin/commande_detail.html', context)
 
@@ -690,10 +697,22 @@ def admin_livreurs(request):
             from livreur.models import Livreur
             Livreur.objects.create(user=user)
 
+            # Affiché une seule fois sur la page suivante, avec le bouton WhatsApp
+            nom = f"{user.prenom} {user.nom}".strip()
+            mot_de_passe = form.cleaned_data['mot_de_passe']
+            request.session['mdp_provisoire'] = {
+                'nom': nom,
+                'telephone': user.telephone,
+                'mot_de_passe': mot_de_passe,
+                'espace': 'Livreur',
+                'creation': True,
+                'whatsapp': lien_whatsapp(user.telephone, message_identifiants_livreur(
+                    request, nom, user.telephone, mot_de_passe)),
+            }
             messages.success(
                 request,
-                f"Compte livreur créé : {user.prenom} {user.nom} — "
-                f"identifiant {user.telephone}. Communiquez-lui ce numéro et le mot de passe choisi."
+                f"Compte livreur créé : {nom} — identifiant {user.telephone}. "
+                "Envoyez-lui ses identifiants avec le bouton WhatsApp ci-dessous."
             )
             return redirect('admin_transformatrice:admin_livreurs')
         else:
@@ -1141,12 +1160,17 @@ def admin_reinitialiser_mdp(request, pk):
     cible.save(update_fields=['password', 'doit_changer_mdp'])
 
     # Affiché une seule fois sur la page suivante (jamais stocké en clair ailleurs)
-    request.session['mdp_provisoire'] = {
-        'nom': f"{cible.prenom} {cible.nom}".strip() or cible.username,
+    nom = f"{cible.prenom} {cible.nom}".strip() or cible.username
+    session_mdp = {
+        'nom': nom,
         'telephone': cible.telephone,
         'mot_de_passe': provisoire,
         'espace': 'Producteurs(trices)' if cible.role == User.Role.PRODUCTEUR else 'Livreur',
     }
+    if cible.role == User.Role.LIVREUR:
+        session_mdp['whatsapp'] = lien_whatsapp(cible.telephone, message_identifiants_livreur(
+            request, nom, cible.telephone, provisoire, provisoire=True))
+    request.session['mdp_provisoire'] = session_mdp
     return redirect(retour)
 
 
