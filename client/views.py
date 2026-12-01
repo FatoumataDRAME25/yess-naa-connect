@@ -388,6 +388,9 @@ def finaliser_commande(request):
         adresse        = request.POST.get('adresse', '').strip()
         ville          = request.POST.get('ville', 'dakar').strip()
         mode_paiement  = request.POST.get('paiement', 'livraison').strip()
+        # Paiement en ligne pas encore activé : seul le paiement à la livraison est accepté
+        if mode_paiement != 'livraison':
+            mode_paiement = 'livraison'
         latitude       = request.POST.get('latitude', '').strip()
         longitude      = request.POST.get('longitude', '').strip()
 

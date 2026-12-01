@@ -64,3 +64,17 @@ class PanierNouveauVisiteurTests(TestCase):
         self.produit.refresh_from_db()
         self.assertEqual(self.produit.stock_sacs, 8)
         self.assertEqual(self._badges(reponse.content.decode()), ['0', '0'])
+
+
+class PaiementEnLigneDesactiveTests(TestCase):
+    def test_option_bientot_disponible_et_forcee_a_la_livraison(self):
+        produit = Produit.objects.create(nom='Riz', type_riz='blanc', poids_kg=25, prix=10000,
+                                         stock_sacs=5, statut='en_ligne')
+        self.client.post(reverse('ajouter_au_panier', args=[produit.pk]), {'quantite': 1})
+        html = self.client.get(reverse('confirmationCommande')).content.decode()
+        self.assertIn('Bientôt disponible', html)
+        self.assertNotIn('value="enligne"', html)
+        self.client.post(reverse('finaliser_commande'), {
+            'nom': 'Test Client', 'telephone': '771234567', 'adresse': 'Mbour',
+            'ville': 'Mbour', 'paiement': 'enligne'})
+        self.assertEqual(CommandeClient.objects.get().mode_paiement, 'livraison')
