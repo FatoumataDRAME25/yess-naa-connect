@@ -43,3 +43,13 @@ input.bg-gray-50, input.bg-stone-100 {
   color: #ffffff !important;
   background-color: rgba(255,255,255,0.1) !important;
 }
+
+/* ── iPhone : Safari zoome sur un champ dont le texte fait moins de 16 px.
+      Sur mobile, tous les champs de saisie passent donc à 16 px. ── */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

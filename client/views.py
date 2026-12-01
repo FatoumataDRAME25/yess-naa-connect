@@ -19,6 +19,8 @@ from administration.whatsapp import lien_whatsapp_support, message_nouvelle_comm
 from .models import Client, CommandeClient, LigneCommande
 from .stock import StockInsuffisant, reserver_stock
 from django.core.paginator import Paginator
+from django.db.models import Q, Sum
+from django.db.models.functions import Coalesce
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +140,21 @@ def catalogue(request):
         produits = produits.filter(type_riz=type_riz)
     if poids:
         produits = produits.filter(poids_kg=poids)
+
+    # Tri : popularité = sacs vendus (commandes non annulées et non archivées)
+    tri = request.GET.get('tri', 'popularite')
+    if tri == 'prix_asc':
+        produits = produits.order_by('prix', 'nom')
+    elif tri == 'prix_desc':
+        produits = produits.order_by('-prix', 'nom')
+    else:
+        tri = 'popularite'
+        produits = produits.annotate(
+            sacs_vendus=Coalesce(Sum('lignes_commande__quantite', filter=(
+                Q(lignes_commande__commande__archivee_le__isnull=True)
+                & ~Q(lignes_commande__commande__statut=CommandeClient.Statut.ANNULEE)
+            )), 0)
+        ).order_by('-sacs_vendus', '-cree_le')
     paginator = Paginator(produits, 8)
     page_num  = request.GET.get('page', 1)
     page_obj  = paginator.get_page(page_num)
@@ -170,6 +187,7 @@ def catalogue(request):
         'q':              q,
         'type_riz_actif': type_riz,
         'poids_actif':    poids,
+        'tri_actif':      tri,
         'types_riz':      types_riz_disponibles,
     }
     return render(request, "client/catalogue.html", context)

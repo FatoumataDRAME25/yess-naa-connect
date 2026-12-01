@@ -49,7 +49,7 @@ Catalogue | Riz origine Sénégal
           <div class="flex flex-wrap items-center gap-3 w-full min-w-0">
 
             <!-- Recherche -->
-            <div class="relative flex-1 min-w-0">
+            <div class="relative basis-full sm:basis-0 sm:flex-1 min-w-0">
               <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                    fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -60,20 +60,20 @@ Catalogue | Riz origine Sénégal
                 name="q"
                 value="{{ q }}"
                 placeholder="Rechercher un riz..."
-                class="w-full pl-12 pr-4 py-3 bg-white rounded-xl shadow-sm text-sm text-gray-700
+                class="w-full pl-12 pr-4 py-3 bg-white rounded-xl shadow-sm text-base sm:text-sm text-gray-700
                        placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-lime-700 transition"
               />
             </div>
 
             <!-- Tri -->
-            <div class="relative w-48 shrink-0">
-              <select class="w-full appearance-none px-4 py-3 bg-white rounded-xl shadow-sm
-                             text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-lime-700
+            <div class="relative w-full sm:w-56 shrink-0">
+              <select name="tri" onchange="this.form.submit()" aria-label="Trier les produits"
+                      class="w-full appearance-none px-4 py-3 bg-white rounded-xl shadow-sm
+                             text-base sm:text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-lime-700
                              transition cursor-pointer">
-                <option>Trier par : Popularité</option>
-                <option>Trier par : Prix croissant</option>
-                <option>Trier par : Prix décroissant</option>
-                <option>Trier par : Note</option>
+                <option value="popularite" {% if tri_actif == 'popularite' %}selected{% endif %}>Trier par : Popularité</option>
+                <option value="prix_asc" {% if tri_actif == 'prix_asc' %}selected{% endif %}>Trier par : Prix croissant</option>
+                <option value="prix_desc" {% if tri_actif == 'prix_desc' %}selected{% endif %}>Trier par : Prix décroissant</option>
               </select>
               <svg class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
                    fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -159,6 +159,7 @@ Catalogue | Riz origine Sénégal
           data-q="{{ q }}"
           data-type-riz="{{ type_riz_actif }}"
           data-poids="{{ poids_actif }}"
+          data-tri="{{ tri_actif }}"
           class="px-8 py-4 bg-white border-2 border-lime-900 text-lime-900 font-bold
                  rounded-xl hover:bg-lime-50 active:scale-[.98] transition-all
                  focus:outline-none focus:ring-2 focus:ring-lime-700 flex items-center gap-3">
@@ -249,6 +250,7 @@ Catalogue | Riz origine Sénégal
         if (btn.dataset.q)       params.set('q', btn.dataset.q);
         if (btn.dataset.typeRiz) params.set('type_riz', btn.dataset.typeRiz);
         if (btn.dataset.poids)   params.set('poids', btn.dataset.poids);
+        if (btn.dataset.tri)     params.set('tri', btn.dataset.tri);
 
         btn.disabled = true;
         btn.textContent = 'Chargement...';

@@ -78,3 +78,23 @@ class PaiementEnLigneDesactiveTests(TestCase):
             'nom': 'Test Client', 'telephone': '771234567', 'adresse': 'Mbour',
             'ville': 'Mbour', 'paiement': 'enligne'})
         self.assertEqual(CommandeClient.objects.get().mode_paiement, 'livraison')
+
+
+class TriCatalogueTests(TestCase):
+    def setUp(self):
+        self.a = Produit.objects.create(nom='A cher', type_riz='blanc', poids_kg=25, prix=20000, stock_sacs=50, statut='en_ligne')
+        self.b = Produit.objects.create(nom='B pas cher', type_riz='blanc', poids_kg=25, prix=8000, stock_sacs=50, statut='en_ligne')
+        self.c = Produit.objects.create(nom='C populaire', type_riz='blanc', poids_kg=25, prix=12000, stock_sacs=50, statut='en_ligne')
+        self.client.post(reverse('ajouter_au_panier', args=[self.c.pk]), {'quantite': 5})
+        self.client.post(reverse('finaliser_commande'), {'nom': 'X Y', 'telephone': '771234567',
+                                                         'adresse': 'Mbour', 'paiement': 'livraison'})
+
+    def _ordre(self, tri):
+        html = self.client.get(reverse('catalogue'), {'tri': tri}).content.decode()
+        return sorted(['A cher', 'B pas cher', 'C populaire'], key=html.index)
+
+    def test_tris(self):
+        self.assertEqual(self._ordre('prix_asc'), ['B pas cher', 'C populaire', 'A cher'])
+        self.assertEqual(self._ordre('prix_desc'), ['A cher', 'C populaire', 'B pas cher'])
+        self.assertEqual(self._ordre('popularite')[0], 'C populaire')
+        self.assertEqual(self._ordre('nimporte')[0], 'C populaire')
